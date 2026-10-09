@@ -1,0 +1,10 @@
+[run]
+omit =
+    # omit everything in a tests directory anywhere
+    #MacOS
+    */tests/*
+    **/__init__.py
+    
+    #Windows
+    *\\tests\\*
+    **\\__init__.py

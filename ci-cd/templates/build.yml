@@ -1,0 +1,38 @@
+parameters:
+  - name: PYTHON_VERSION
+    type: string
+  - name: NEXUSCLOUD_INSTALL_URL
+    type: string
+
+jobs:
+  - job: "BuildTestLint"
+    displayName: Build, test and lint
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: "${{ parameters.PYTHON_VERSION }}"
+
+      - script: pip install --index-url ${{ parameters.NEXUSCLOUD_INSTALL_URL }} poetry poetry-plugin-export
+        displayName: "Install poetry"
+
+      - script: poetry install
+        displayName: "Install dependencies"
+
+      - script: poetry run python -m compileall -q src airflow/dags
+        displayName: "Compile Python sources"
+
+      - script: poetry run poe lint:check
+        displayName: "Lint"
+
+      - script: poetry run pytest -q airflow/tests --cov=airflow/dags --cov-report=xml:coverage.xml
+        displayName: "Tests"
+
+      - task: PublishCodeCoverageResults@2
+        inputs:
+          summaryFileLocation: "$(Build.SourcesDirectory)/coverage.xml"
+
+      - task: PublishPipelineArtifact@1
+        displayName: "Publish coverage for SonarQube"
+        inputs:
+          targetPath: "$(Build.SourcesDirectory)/coverage.xml"
+          artifact: "coverage-report"

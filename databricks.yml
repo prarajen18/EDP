@@ -1,0 +1,38 @@
+bundle:
+  name: product-bundle
+  databricks_cli_version: "1.18.0"
+
+include:
+  - resources/*.yml
+
+sync:
+  include:
+    - src/**
+
+variables:
+  product_key:
+    description: Stable product identifier used in deployed resource names.
+  cluster_policy_id:
+    description: ID of the approved Databricks jobs cluster policy.
+  spark_version:
+    description: Databricks Runtime version allowed by the cluster policy.
+  node_type_id:
+    description: Worker node type allowed by the cluster policy.
+  min_workers:
+    description: Minimum number of workers for each job cluster.
+  max_workers:
+    description: Maximum number of workers for each job cluster.
+
+targets:
+  dev:
+    mode: production
+    workspace:
+      root_path: /Shared/.bundle/${var.product_key}/dev
+  test:
+    mode: production
+    workspace:
+      root_path: /Shared/.bundle/${var.product_key}/test
+  prod:
+    mode: production
+    workspace:
+      root_path: /Shared/.bundle/${var.product_key}/prod

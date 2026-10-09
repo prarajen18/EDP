@@ -1,0 +1,75 @@
+[project]
+name = "example-product"
+version = "0.1.0"
+description = "Example data product"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+# dependencies = ["adp-package (>=1.0.0,<2.0.0)"]
+
+[dependency-groups]
+dev = [
+    "apache-airflow (==3.3.2)",
+    "apache-airflow-providers-databricks (==7.20.0)",
+    "pytest (==8.4.2)",
+    "pytest-cov (>=7.0.0,<8.0.0)",
+    "ruff (>=0.15.0,<0.16.0)",
+    "poethepoet (>=0.27.0,<0.28.0)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.requires-plugins]
+poetry-plugin-export = ">=1.10"
+
+[[tool.poetry.source]]
+name = "nexus"
+url = "https://nexus3.rabobank.nl/repository/pypi-group/simple"
+priority = "primary"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poe.tasks]
+"lint:check" = "ruff check"
+"lint:format" = "ruff format"
+test = "pytest --cov-config=.coveragerc --cov-report=html:cov_html --cov"
+"test:ci" = "pytest -v --cov-config=.coveragerc --cov-report xml:coverage.xml --cov"
+"test:airflow" = "pytest -q airflow/tests"
+
+[tool.coverage.run]
+relative_files = true
+
+[tool.ruff]
+exclude = [
+    ".git",
+    ".pyenv",
+    ".pytest_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".venv",
+    ".vscode",
+    "__pypackages__",
+    "build",
+    "dist",
+    "venv",
+]
+line-length = 88
+indent-width = 4
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = []
+fixable = ["ALL"]
+unfixable = []
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = false
+docstring-code-line-length = "dynamic"

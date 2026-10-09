@@ -1,0 +1,3 @@
+variables:
+  ProductKey: "example-product"
+  DatabricksCliVersion: "1.18.0"

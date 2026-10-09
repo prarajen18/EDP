@@ -1,0 +1,78 @@
+parameters:
+  - name: PYTHON_VERSION
+    type: string
+  - name: NEXUSCLOUD_INSTALL_URL
+    type: string
+  - name: CI_NUMBER
+    type: string
+
+jobs:
+  - job: "SonarQube_Analysis"
+    dependsOn: BuildTestLint
+    steps:
+      - checkout: self
+      - task: DownloadPipelineArtifact@2
+        displayName: "Download test coverage"
+        inputs:
+          artifact: "coverage-report"
+          path: "$(Build.SourcesDirectory)"
+      - task: SonarQubePrepare@7
+        displayName: Prepare SonarQube
+        inputs:
+          SonarQube: "Rabobank CQ SonarQube"
+          scannerMode: "CLI"
+          configMode: "manual"
+          cliProjectKey: "adherence-example-data-product"
+          cliProjectName: "adherence-example-data-product"
+          cliSources: "."
+          extraProperties: |
+            sonar.tests=airflow/tests,tests
+            sonar.exclusions=airflow/tests/**,tests/**
+            sonar.python.coverage.reportPaths=coverage.xml
+      - task: SonarQubeAnalyze@7
+        displayName: "Run Code Analysis"
+
+      - task: SonarQubePublish@7
+        displayName: "Publish Quality Gate Result"
+
+  - job: Python_Dependency_Scanning
+    pool: Shared-EU-Container-Linux-Python-S-Prod
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: "${{parameters.PYTHON_VERSION}}"
+
+      - script: |
+          pip install --index-url ${{parameters.NEXUSCLOUD_INSTALL_URL}} poetry poetry-plugin-export
+        displayName: "Download poetry-plugin-export"
+
+      - script: |
+          poetry export --without-hashes --with dev --format requirements.txt -o poetry-requirements.txt
+        displayName: "Export requirements.txt"
+
+      - script: |
+          pip download --no-deps --index-url ${{parameters.NEXUSCLOUD_INSTALL_URL}} -r poetry-requirements.txt -d poetry-download
+        displayName: "Download dependencies"
+
+      - task: RaboDependencyScanner@1
+        displayName: "Run Dependency Scan on Python project (Poetry)"
+        inputs:
+          serviceConnection: RaboDependencyScanner
+          scanType: python-default
+          ciNumber: "${{parameters.CI_NUMBER}}"
+          dependenciesPath: "poetry-download"
+          requirementsPath: "poetry.lock"
+
+  - job: "Checkmarx_Scanning"
+    steps:
+      - task: Rabobank Checkmarx@2
+        inputs:
+          CheckmarxService: "Checkmarx-MSC"
+
+  - job: "Rabobank_Secret_Scanner"
+    pool: Shared-EU-Container-Linux-Compliancy-S-Prod
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - task: secret-scanning-task@0
