@@ -11,14 +11,24 @@ variables:
 
 trigger: none
 
-jobs:
-  - template: ./templates/build.yml
-    parameters:
-      PYTHON_VERSION: "$(PYTHON_VERSION)"
-      NEXUSCLOUD_INSTALL_URL: "$(NEXUSCLOUD_INSTALL_URL)"
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - "*"
 
-  - template: ./templates/code-scanning.yml
-    parameters:
-      PYTHON_VERSION: "$(PYTHON_VERSION)"
-      NEXUSCLOUD_INSTALL_URL: "$(NEXUSCLOUD_INSTALL_URL)"
-      CI_NUMBER: "$(CI_NUMBER)"
+stages:
+  - stage: ValidatePullRequest
+    displayName: PR build, tests, lint, scans and compliance
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - template: ./templates/build.yml
+        parameters:
+          PYTHON_VERSION: "$(PYTHON_VERSION)"
+          NEXUSCLOUD_INSTALL_URL: "$(NEXUSCLOUD_INSTALL_URL)"
+
+      - template: ./templates/code-scanning.yml
+        parameters:
+          PYTHON_VERSION: "$(PYTHON_VERSION)"
+          NEXUSCLOUD_INSTALL_URL: "$(NEXUSCLOUD_INSTALL_URL)"
+          CI_NUMBER: "$(CI_NUMBER)"

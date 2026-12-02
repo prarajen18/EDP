@@ -8,9 +8,10 @@ requires-python = ">=3.14,<3.15"
 
 [dependency-groups]
 dev = [
-    "apache-airflow (==3.3.2)",
-    "apache-airflow-providers-databricks (==7.20.0)",
-    "pytest (==8.4.2)",
+    "apache-airflow (>=3.4.0,<4.0.0)",
+    "apache-airflow-providers-databricks (==7.24.0)",
+    "apache-airflow-providers-standard (>=1.22.0,<2.0.0)",
+    "pytest (>=9.0.3,<10.0.0)",
     "pytest-cov (>=7.0.0,<8.0.0)",
     "ruff (>=0.15.0,<0.16.0)",
     "poethepoet (>=0.27.0,<0.28.0)",

@@ -8,6 +8,8 @@ from airflow.sdk import DAG
 PRODUCT_KEY = os.getenv("PRODUCT_KEY", "example-product")
 DEPLOYMENT_ENVIRONMENT = os.getenv("DEPLOYMENT_ENVIRONMENT", "dev")
 DATABRICKS_CONN_ID = os.getenv("AIRFLOW_DATABRICKS_CONN_ID", "databricks_default")
+BRONZE_SOURCE_PATH = os.getenv("BRONZE_SOURCE_PATH", "")
+BRONZE_TARGET_TABLE = os.getenv("BRONZE_TARGET_TABLE", "")
 
 
 def job_name(stage: str) -> str:
@@ -34,6 +36,8 @@ with DAG(
         job_parameters={
             "product_key": PRODUCT_KEY,
             "environment": DEPLOYMENT_ENVIRONMENT,
+            "source_path": BRONZE_SOURCE_PATH,
+            "target_table": BRONZE_TARGET_TABLE,
         },
         deferrable=True,
     )

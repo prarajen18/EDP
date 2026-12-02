@@ -21,19 +21,3 @@ AGENT_TASK.md
 # revise based on the actual setup for the pytest coverage
 ./cov_html/*
 /coverage.xml
-
-# Terraform
-**/.terraform/
-**/.terraform.lock.hcl
-**/*.tfstate
-**/*.tfstate.*
-**/tfplan
-**/*.tfplan
-**/*.tfplan.*
-**/crash.log
-**/crash.*.log
-**/override.tf
-**/override.tf.json
-**/*_override.tf
-**/*_override.tf.json
-**/.terraform.tfstate.lock.info

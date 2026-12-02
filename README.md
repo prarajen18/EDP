@@ -35,15 +35,9 @@ The exact commands and required environment variables must be documented in this
 
 Production access is read-only for product teams unless a separately approved operational role is granted. Do not create or modify another product's resources.
 
-## Infrastructure Deployment
-
-The `terraform` root owns durable product workload infrastructure only. Add approved private-registry modules for product compute and data objects within the platform-provided scope. Pin module versions to immutable releases.
-
-Databricks Asset Bundles own jobs, pipelines, notebooks, and application releases. Never declare the same resource in Terraform and the bundle.
-
 ## Databricks Asset Bundle
 
-The bundle deploys three independent jobs:
+The bundle deploys the three medallion jobs:
 
 ```text
 <product>-<environment>-bronze
@@ -51,14 +45,63 @@ The bundle deploys three independent jobs:
 <product>-<environment>-gold
 ```
 
-Airflow triggers these jobs by name, so keep this naming contract stable or update the DAG in the same change. The example jobs use ephemeral job clusters constrained by a platform-approved cluster policy. They are intentionally unscheduled in Databricks because Airflow owns their execution order and schedule.
+Airflow triggers the three medallion jobs by name; their naming contract is
+unchanged. Jobs use ephemeral compute constrained by an approved cluster
+policy and have no Databricks schedules.
+
+### Bronze: one-script ingestion example
+
+The [bronze script](src/bronze/ingest_bronze.py) is a basic batch example. It
+reads one source Delta table and writes its rows unchanged to a Delta table
+such as `product_dev.raw.customers`. It does not add metadata columns or
+transform the data.
+
+**Every run overwrites the target's data and schema**, including when the source
+is empty. It is not an append or incremental load. A retry reads the current
+source again; it does not pin the original source version or skip completed
+runs. Use a separate destination, never the source table itself.
+
+Run on Databricks, or in a Spark environment configured with Delta Lake and
+access to the source and catalog:
+
+```bash
+python src/bronze/ingest_bronze.py \
+  --source-path abfss://landing@storage.dfs.core.windows.net/customers \
+  --target-table product_dev.raw.customers
+```
+
+The [bronze job](resources/jobs.yml) accepts the same values as the
+`source_path` and `target_table` job parameters. Airflow supplies them using
+`BRONZE_SOURCE_PATH` and `BRONZE_TARGET_TABLE`. Blank values fail the job.
+Local development dependencies do not include Spark or Delta Lake; the unit
+tests mock Spark so they can run without a cluster:
+
+```bash
+poetry run pytest -q tests/bronze
+```
+
+Provision the target catalog and `raw` schema through approved platform/IaC
+processes before running. The script creates the target table if absent, but
+does not create catalogs or schemas. Grant the job identity source read access,
+catalog/schema usage, and target table creation/modification permissions.
+Use governed storage paths and platform-managed authentication; never put
+credentials in command-line arguments. Avoid concurrent writers to the target.
+
+This example replaces the previous ingestion framework. JSON configuration,
+run IDs, control/audit tables, historical snapshots, and streaming are no longer
+supported. Update external callers to pass `source_path` and `target_table`,
+replace `BRONZE_SOURCE_CONFIG` with the two environment variables above, and
+review the removal of the optional streaming job before deploying. Existing
+data, audit tables, snapshots, and checkpoints are not deleted by the script;
+retire those separately through approved processes. No runtime destination
+type checks or archive retention guarantees are provided by this example.
 
 When creating a product repository from this template:
 
 1. Replace `ProductKey` in `ci-cd/variables/product.yml`.
-2. Replace the workspace host, service connection, state storage, cluster policy, runtime, and node type placeholders in each environment variable file.
-3. Replace the no-I/O scripts under `src` with tested product transformations.
-4. Confirm the deployment identity can use the cluster policy, create and manage jobs, and write to the bundle workspace path.
+2. Replace workspace, identity, state storage, cluster policy, runtime, and node type placeholders in each environment file.
+3. Configure each Bronze source and replace the Silver/Gold no-I/O scripts with tested transformations.
+4. Validate permissions, unchanged row values/schema, and full-refresh behavior in dev before promotion.
 
 Install Databricks CLI `1.18.0`, authenticate to the target workspace, and export the same bundle variables supplied by the pipeline. Then validate a target from the repository root:
 
@@ -72,7 +115,7 @@ Deployments normally run through the protected product pipeline. For an approved
 databricks bundle deploy --target dev
 ```
 
-Terraform owns durable workload infrastructure. The bundle owns the three jobs, their ephemeral job compute, and deployed source files.
+The bundle owns the jobs, their ephemeral job compute, and deployed source files.
 
 ## Airflow Orchestration
 
@@ -90,6 +133,8 @@ Deploy the same DAG separately to each Airflow environment. Configure these non-
 PRODUCT_KEY=<product>
 DEPLOYMENT_ENVIRONMENT=dev|test|prod
 AIRFLOW_DATABRICKS_CONN_ID=databricks_default
+BRONZE_SOURCE_PATH=abfss://landing@storage.dfs.core.windows.net/customers
+BRONZE_TARGET_TABLE=<product_catalog>.raw.customers
 ```
 
 The referenced Airflow connection must point only to the matching product workspace and must not be reusable across environments. Prefer workload identity, OIDC federation, or managed identity where supported. Otherwise provision an approved service-principal connection through the Airflow secret backend. The Airflow identity needs permission to view and run the three product jobs. Never commit tokens or client secrets.
@@ -107,12 +152,6 @@ The tests load the DAG, verify its schedule and connection contract, and assert 
 
 For rollback, redeploy the DAG from the same last known-good repository revision used for the Databricks bundle. Keep the DAG paused while resolving a partial deployment or job-name mismatch.
 
-The product pipeline uses remote state with this key:
-
-```text
-products/<product>/<environment>.tfstate
-```
-
 Create one Azure DevOps pipeline for each environment entrypoint:
 
 - `ci-cd/deploy-dev-databricks-product.yml`
@@ -120,31 +159,15 @@ Create one Azure DevOps pipeline for each environment entrypoint:
 - `ci-cd/deploy-prod-databricks-product.yml`
 
 Configure each environment in its matching file under `ci-cd/variables`. Replace the example
-values for `AzureServiceConnection`, `ProductStateResourceGroup`,
-`ProductStateStorageAccount`, and `DatabricksHost`. `TerraformVersion` is pinned separately in
-each file so environments can be upgraded independently. All three initially match the platform
-infrastructure version, `1.9.8`.
+values for `AzureServiceConnection` and `DatabricksHost`, along with the approved cluster policy,
+runtime, and node type values.
 
 Set the repository's product identity once in `ci-cd/variables/product.yml`. It is not a
 pipeline parameter, so a run cannot target another product.
 
-The state resource group and storage account must be dedicated to this product. Do not configure a platform-owned or shared state account.
-
 Replace the example product key in `ci-cd/variables/product.yml` when creating the repository. Each service connection must represent a least-privileged product deployment identity. Configure approvals on the Azure DevOps environments named `databricks-<product>-<environment>`, especially production.
 
-The Plan stage validates the Airflow DAG and Databricks bundle, then publishes the reviewed Terraform plan and its dependency lock file. After approval, the Apply stage applies that exact plan and deploys the bundle to the same environment. Backend credentials and Databricks credentials must come from the service connection and must not be stored in the repository.
-
-Validate the scaffold locally without accessing remote state:
-
-```bash
-cd terraform
-terraform fmt -check -recursive
-terraform init -backend=false -input=false
-TF_VAR_databricks_host=https://example.azuredatabricks.net \
-TF_VAR_environment=dev \
-TF_VAR_product_key=example-product \
-terraform validate
-```
+The pipeline runs the Python tests and validates the Airflow DAG and Databricks bundle before deploying the bundle to the selected environment. Credentials must come from the service connection or approved secret store and must not be stored in the repository.
 
 Promote one repository revision in order: dev, test, then prod. After the first dev deployment, configure Airflow, unpause the DAG explicitly, and run it manually before enabling its daily schedule.
 

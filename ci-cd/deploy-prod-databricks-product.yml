@@ -1,13 +1,5 @@
 trigger: none
 
-parameters:
-  - name: terraformAction
-    displayName: Terraform action
-    type: string
-    default: Plan
-    values:
-      - Plan
-      - Apply
 pool:
   name: Shared-EU-Container-Linux-Python-S-Prod
 
@@ -19,4 +11,3 @@ stages:
   - template: templates/deploy-databricks-product.yml
     parameters:
       environment: prod
-      terraformAction: ${{ parameters.terraformAction }}

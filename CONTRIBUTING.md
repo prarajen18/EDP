@@ -7,7 +7,7 @@ engineering practices and the [README](README.md) for environment setup.
 ## Before You Start
 
 Discuss large or breaking changes with the team before implementation.
-Do not commit secrets, credentials, Terraform state, or personal data. Report
+Do not commit secrets, credentials, or personal data. Report
 suspected vulnerabilities to the team and through the organization's established internal
 security channel if the package is in production with that vulnerability.
 
@@ -41,7 +41,7 @@ For example:
 
 ```text
 feat: add storage retry configuration
-docs: clarify local Terraform validation
+docs: clarify local validation
 ```
 
 Use `BREAKING: summary` when a change needs migration work or could disrupt
@@ -75,7 +75,6 @@ Run checks relevant to the changed area before opening a pull request.
 | Change area | Required validation |
 | --- | --- |
 | Python | `poe lint:format`, `poe lint:check`, and applicable `poe test` coverage |
-| Terraform | `terraform fmt -check -recursive`, backend-free `terraform init`, `terraform validate`, and relevant module tests |
 | CI/CD | Focused validation that preserves pipeline quality gates and secret handling |
 | Documentation | Markdown diagnostics and verification of examples, commands, and links |
 

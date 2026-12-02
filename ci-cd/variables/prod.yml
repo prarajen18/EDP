@@ -1,10 +1,5 @@
 variables:
-  WorkingDirectory: "terraform"
-  TerraformVersion: "1.9.8"
   AzureServiceConnection: "replace-with-product-prod-service-connection"
-  ProductStateResourceGroup: "replace-with-product-prod-state-resource-group"
-  ProductStateStorageAccount: "replace-with-product-prod-state-storage-account"
-  ProductStateContainer: "tfstate"
   DatabricksHost: "https://replace-with-product-prod-workspace.azuredatabricks.net"
   DatabricksClusterPolicyId: "replace-with-approved-prod-jobs-policy-id"
   DatabricksSparkVersion: "replace-with-approved-prod-runtime"

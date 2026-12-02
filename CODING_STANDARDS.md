@@ -55,26 +55,6 @@ poe test
 If a relevant check cannot run, explain why in the pull request and state what
 alternative validation was performed.
 
-## Terraform
-
-Follow the repository's [Terraform instructions](.github/instructions/terraform.instructions.md)
-and [infrastructure documentation](infra/README.md). Terraform changes must
-preserve module reuse and idempotency, follow the established
-product/environment configuration model without hard-coded environment values,
-and never commit or modify state or credentials.
-
-Run the relevant checks for Terraform changes:
-
-```bash
-terraform -chdir=infra/terraform fmt -check -recursive
-terraform -chdir=infra/terraform init -backend=false -input=false
-terraform -chdir=infra/terraform validate
-```
-
-Run the relevant module tests as well. For example, permissions-module changes
-use `terraform -chdir=infra/terraform/modules/permissions test`. Identify the
-appropriate test target for all other changes.
-
 ## CI/CD and Documentation
 
 Follow the [CI/CD instructions](.github/instructions/ci-cd.instructions.md):

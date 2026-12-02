@@ -24,7 +24,7 @@ jobs:
       - script: poetry run poe lint:check
         displayName: "Lint"
 
-      - script: poetry run pytest -q airflow/tests --cov=airflow/dags --cov-report=xml:coverage.xml
+      - script: poetry run pytest -q tests airflow/tests --cov=src --cov=airflow/dags --cov-report=xml:coverage.xml
         displayName: "Tests"
 
       - task: PublishCodeCoverageResults@2

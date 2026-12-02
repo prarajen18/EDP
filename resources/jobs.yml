@@ -2,16 +2,22 @@ resources:
   jobs:
     bronze:
       name: ${var.product_key}-${bundle.target}-bronze
+      description: "Basic full-refresh Delta copy into a bronze/raw table."
       max_concurrent_runs: 1
       parameters:
         - name: product_key
           default: ${var.product_key}
         - name: environment
           default: ${bundle.target}
+        - name: source_path
+          default: ""
+        - name: target_table
+          default: ""
       tags:
         product: ${var.product_key}
         environment: ${bundle.target}
         stage: bronze
+        ingestion_mode: batch
       job_clusters:
         - job_cluster_key: bronze_cluster
           new_cluster:
@@ -29,10 +35,10 @@ resources:
           spark_python_task:
             python_file: ../src/bronze/ingest_bronze.py
             parameters:
-              - --product-key
-              - "{{job.parameters.product_key}}"
-              - --environment
-              - "{{job.parameters.environment}}"
+              - --source-path
+              - "{{job.parameters.source_path}}"
+              - --target-table
+              - "{{job.parameters.target_table}}"
 
     silver:
       name: ${var.product_key}-${bundle.target}-silver

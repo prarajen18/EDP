@@ -31,7 +31,27 @@ def test_databricks_job_configuration():
         assert task.job_parameters == {
             "product_key": "example-product",
             "environment": "dev",
+            **(
+                {
+                    "source_path": "",
+                    "target_table": "",
+                }
+                if stage == "bronze"
+                else {}
+            ),
         }
+
+
+def test_bronze_passes_source_and_target_from_environment(monkeypatch):
+    source_path = "abfss://landing@storage.dfs.core.windows.net/customers"
+    target_table = "product_dev.raw.customers"
+    monkeypatch.setenv("BRONZE_SOURCE_PATH", source_path)
+    monkeypatch.setenv("BRONZE_TARGET_TABLE", target_table)
+
+    task = load_dag().get_task("run_bronze")
+
+    assert task.job_parameters["source_path"] == source_path
+    assert task.job_parameters["target_table"] == target_table
 
 
 def test_stage_order():

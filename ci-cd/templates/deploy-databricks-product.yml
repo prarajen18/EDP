@@ -1,48 +1,21 @@
 parameters:
   - name: environment
     type: string
-  - name: terraformAction
-    type: string
 
 stages:
-  - stage: Plan
-    displayName: Validate and plan
+  - stage: Validate
+    displayName: Validate product
     jobs:
-      - job: TerraformPlan
-        displayName: Terraform plan
+      - job: ValidateProduct
+        displayName: Validate product
         steps:
-          - task: ms-devlabs.custom-terraform-tasks.custom-terraform-installer-task.TerraformInstaller@1
-            displayName: Install Terraform $(TerraformVersion)
-            inputs:
-              terraformVersion: $(TerraformVersion)
-
-          - task: TerraformTaskV4@4
-            displayName: Terraform Init
-            inputs:
-              provider: azurerm
-              command: init
-              workingDirectory: $(WorkingDirectory)
-              backendServiceArm: $(AzureServiceConnection)
-              backendAzureRmResourceGroupName: $(ProductStateResourceGroup)
-              backendAzureRmStorageAccountName: $(ProductStateStorageAccount)
-              backendAzureRmContainerName: $(ProductStateContainer)
-              backendAzureRmKey: products/$(ProductKey)/${{ parameters.environment }}.tfstate
-              backendAzureRmUseAzureADAuthentication: true
-
-          - task: TerraformTaskV4@4
-            displayName: Terraform Validate
-            inputs:
-              provider: azurerm
-              command: validate
-              workingDirectory: $(WorkingDirectory)
-
           - bash: |
               set -euo pipefail
               python3 -m venv "$(Pipeline.Workspace)/airflow-venv"
               "$(Pipeline.Workspace)/airflow-venv/bin/python" -m pip install --index-url https://nexus3.rabobank.nl/repository/pypi-group/simple poetry
               POETRY_VIRTUALENVS_CREATE=false "$(Pipeline.Workspace)/airflow-venv/bin/poetry" install --only dev --no-interaction --no-ansi
-              POETRY_VIRTUALENVS_CREATE=false "$(Pipeline.Workspace)/airflow-venv/bin/poetry" run pytest -q airflow/tests
-            displayName: Validate Airflow DAG
+              POETRY_VIRTUALENVS_CREATE=false "$(Pipeline.Workspace)/airflow-venv/bin/poetry" run pytest -q tests airflow/tests
+            displayName: Validate Python tests and Airflow DAG
             workingDirectory: $(System.DefaultWorkingDirectory)
 
           - task: AzureCLI@2
@@ -75,93 +48,18 @@ stages:
               BUNDLE_VAR_min_workers: $(DatabricksMinWorkers)
               BUNDLE_VAR_max_workers: $(DatabricksMaxWorkers)
 
-          - task: TerraformTaskV4@4
-            displayName: Terraform Plan
-            inputs:
-              provider: azurerm
-              command: plan
-              workingDirectory: $(WorkingDirectory)
-              environmentServiceNameAzureRM: $(AzureServiceConnection)
-              commandOptions: >-
-                -input=false
-                -var-file="environments/${{ parameters.environment }}.tfvars"
-                -out=tfplan
-            env:
-              TF_VAR_databricks_host: $(DatabricksHost)
-              TF_VAR_environment: ${{ parameters.environment }}
-              TF_VAR_product_key: $(ProductKey)
-
-          - bash: |
-              set -euo pipefail
-              mkdir -p "$(Pipeline.Workspace)/TerraformPlan"
-              cp tfplan .terraform.lock.hcl "$(Pipeline.Workspace)/TerraformPlan/"
-            displayName: Stage Terraform plan
-            workingDirectory: $(WorkingDirectory)
-
-          - task: PublishPipelineArtifact@1
-            displayName: Publish Terraform plan
-            inputs:
-              targetPath: "$(Pipeline.Workspace)/TerraformPlan"
-              artifact: "TerraformPlan-$(ProductKey)-${{ parameters.environment }}"
-              publishLocation: pipeline
-
-  - stage: Apply
-    displayName: Apply reviewed plan
-    dependsOn: Plan
-    condition: and(succeeded(), eq('${{ parameters.terraformAction }}', 'Apply'))
+  - stage: Deploy
+    displayName: Deploy Databricks bundle
+    dependsOn: Validate
     jobs:
-      - deployment: TerraformApply
-        displayName: Terraform apply
+      - deployment: DatabricksBundleDeploy
+        displayName: Deploy Databricks bundle
         environment: "databricks-$(ProductKey)-${{ parameters.environment }}"
         strategy:
           runOnce:
             deploy:
               steps:
                 - checkout: self
-
-                - task: ms-devlabs.custom-terraform-tasks.custom-terraform-installer-task.TerraformInstaller@1
-                  displayName: Install Terraform $(TerraformVersion)
-                  inputs:
-                    terraformVersion: $(TerraformVersion)
-
-                - task: DownloadPipelineArtifact@2
-                  displayName: Download reviewed Terraform plan
-                  inputs:
-                    artifact: "TerraformPlan-$(ProductKey)-${{ parameters.environment }}"
-                    path: "$(Pipeline.Workspace)/TerraformPlan"
-
-                - bash: cp "$(Pipeline.Workspace)/TerraformPlan/.terraform.lock.hcl" .terraform.lock.hcl
-                  displayName: Restore dependency lock file
-                  workingDirectory: $(WorkingDirectory)
-
-                - task: TerraformTaskV4@4
-                  displayName: Terraform Init
-                  inputs:
-                    provider: azurerm
-                    command: init
-                    workingDirectory: $(WorkingDirectory)
-                    backendServiceArm: $(AzureServiceConnection)
-                    backendAzureRmResourceGroupName: $(ProductStateResourceGroup)
-                    backendAzureRmStorageAccountName: $(ProductStateStorageAccount)
-                    backendAzureRmContainerName: $(ProductStateContainer)
-                    backendAzureRmKey: products/$(ProductKey)/${{ parameters.environment }}.tfstate
-                    backendAzureRmUseAzureADAuthentication: true
-
-                - task: TerraformTaskV4@4
-                  displayName: Terraform Apply
-                  inputs:
-                    provider: azurerm
-                    command: apply
-                    workingDirectory: $(WorkingDirectory)
-                    environmentServiceNameAzureRM: $(AzureServiceConnection)
-                    commandOptions: >-
-                      -input=false
-                      -auto-approve
-                      "$(Pipeline.Workspace)/TerraformPlan/tfplan"
-                  env:
-                    TF_VAR_databricks_host: $(DatabricksHost)
-                    TF_VAR_environment: ${{ parameters.environment }}
-                    TF_VAR_product_key: $(ProductKey)
 
                 - task: AzureCLI@2
                   displayName: Deploy Databricks bundle
