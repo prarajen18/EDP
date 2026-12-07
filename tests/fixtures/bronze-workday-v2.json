@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "pipeline": "workday_extract",
+  "layer": "bronze",
+  "operation": "extract",
+  "datasets": [
+    {
+      "id": "supervisory_orgs",
+      "source": {"system": "workday", "storage_path": "supervisory_orgs", "expected_layout": "dated_plain_files", "file_format": "parquet", "partition_column": "wd_integration_date", "partition_pattern": "wd_integration_date="},
+      "target": {"type": "managed", "table_name": "workday_supervisory_orgs"}
+    },
+    {
+      "id": "cost_centers",
+      "source": {"system": "workday", "storage_path": "cost_centers", "expected_layout": "dated_plain_files", "file_format": "parquet", "partition_column": "wd_integration_date", "partition_pattern": "wd_integration_date="},
+      "target": {"type": "managed", "table_name": "workday_cost_centers"}
+    }
+  ]
+}

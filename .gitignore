@@ -2,6 +2,9 @@
 
 # Packages
 /dist/*
+/build/
+/src/*.egg-info/
+/.databricks/
 
 # Unit test / coverage reports
 .coverage

@@ -1,8 +1,4 @@
 variables:
-  AzureServiceConnection: "replace-with-product-dev-service-connection"
-  DatabricksHost: "https://replace-with-product-dev-workspace.azuredatabricks.net"
-  DatabricksClusterPolicyId: "replace-with-approved-dev-jobs-policy-id"
-  DatabricksSparkVersion: "replace-with-approved-dev-runtime"
-  DatabricksNodeTypeId: "replace-with-approved-dev-node-type"
-  DatabricksMinWorkers: "1"
-  DatabricksMaxWorkers: "2"
+  AzureDevOpsEnvironment: "adherence-example-data-product-dev"
+  AzureServiceConnection: "reg-dev-eu-edladherenceadp-producer (SPN)"
+  DatabricksHost: "https://adb-7405617817007596.16.azuredatabricks.net"

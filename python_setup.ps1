@@ -1,11 +1,17 @@
 # python_setup.ps1
-# Creates a Python 3.14 virtual environment for this project and installs Poetry
+# Creates the configured Python environment for this project and installs Poetry
 
-# Check if Python 3.14 is installed
+$pythonVersion = "3.12"
+$packageIndexUrl = "https://nexus3.rabobank.nl/repository/pypi-group/simple"
+
 try {
-    py -3.14 --version | Out-Null
+    py "-$pythonVersion" -c 'import sys; sys.exit(sys.version_info < (3, 12, 16))'
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Python 3.12.16 or newer within Python 3.12 is required. Please update Python and try again."
+        exit 1
+    }
 } catch {
-    Write-Error "Python 3.14 is not installed or not available via the py launcher. Please install Python 3.14 and try again."
+    Write-Error "Python $pythonVersion is not available via the py launcher. Please install Python 3.12.16 or newer within Python 3.12 and try again."
     exit 1
 }
 
@@ -19,7 +25,7 @@ if (Test-Path $venvDir) {
 }
 
 # Create the virtual environment
-py -3.14 -m venv $venvDir
+py "-$pythonVersion" -m venv $venvDir
 
 Write-Host "Virtual environment created at $venvDir"
 
@@ -28,8 +34,8 @@ Write-Host "Virtual environment created at $venvDir"
 
 # Upgrade pip and install Poetry
 Write-Host "Installing Poetry..."
-python -m pip install --upgrade pip --index-url https://nexus3.rabobank.nl/repository/pypi-group/simple
-python -m pip install --index-url https://nexus3.rabobank.nl/repository/pypi-group/simple poetry
+python -m pip install --upgrade pip --index-url $packageIndexUrl
+python -m pip install --index-url $packageIndexUrl poetry
 
 # Configure Poetry to use in-project virtualenvs
 Write-Host "Configuring Poetry to use in-project virtualenvs..."

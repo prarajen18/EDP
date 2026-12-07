@@ -1,0 +1,10 @@
+variables:
+  ProductKey: "example-product"
+  DatabricksClusterPolicyId: "00186A73E20C7BEA"
+  DatabricksSparkVersion: "18.x-scala2.13"
+  DatabricksNodeTypeId: "Standard_DS3_v2"
+  DatabricksMinWorkers: "1"
+  DatabricksMaxWorkers: "2"
+  PYTHON_VERSION: "3.12"
+  NEXUSCLOUD_INSTALL_URL: "https://nexus3.rabobank.nl/repository/pypi-group/simple"
+  CI_NUMBER: "CI8022528"

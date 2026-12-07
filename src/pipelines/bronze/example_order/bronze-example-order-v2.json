@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "pipeline": "bronze_example_order",
+  "layer": "bronze",
+  "operation": "transform",
+  "inputs": {},
+  "outputs": {
+    "orders": {
+      "type": "external",
+      "table_name": "product_orders",
+      "storage_path": "orders"
+    }
+  }
+}

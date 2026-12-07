@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Layered multi-dataset pipeline configuration v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pipeline", "layer", "operation"],
+  "properties": {
+    "schema_version": {"const": 2, "type": "integer"},
+    "pipeline": {"$ref": "#/$defs/identifier"},
+    "layer": {"enum": ["bronze", "silver", "gold"]},
+    "operation": {"enum": ["extract", "transform", "no_io_example"]},
+    "datasets": {"type": "array", "items": {"$ref": "#/$defs/dataset"}},
+    "inputs": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/identifier"},
+      "additionalProperties": {"$ref": "#/$defs/table_input"}
+    },
+    "outputs": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/identifier"},
+      "additionalProperties": {
+        "allOf": [
+          {"$ref": "#/$defs/target"},
+          {"not": {"required": ["is_full_load"]}}
+        ]
+      }
+    }
+  },
+  "allOf": [{
+    "if": {"properties": {"operation": {"const": "transform"}}},
+    "then": {
+      "required": ["inputs", "outputs"],
+      "not": {"required": ["datasets"]}
+    },
+    "else": {
+      "required": ["datasets"],
+      "not": {"anyOf": [{"required": ["inputs"]}, {"required": ["outputs"]}]},
+      "if": {"properties": {"operation": {"const": "extract"}}},
+      "then": {"properties": {"datasets": {"minItems": 1}}},
+      "else": {"properties": {"datasets": {"maxItems": 0}}}
+    }
+  }],
+  "$defs": {
+    "table_input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["system", "table_name"],
+      "properties": {
+        "system": {"$ref": "#/$defs/identifier"},
+        "table_name": {"$ref": "#/$defs/identifier"}
+      }
+    },
+    "identifier": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+    "path": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$"},
+    "storage_uri": {
+      "type": "string",
+      "pattern": "^abfss://[a-z0-9-]+@[a-z0-9]+\\.dfs\\.core\\.windows\\.net(/|$)"
+    },
+    "identifier_map": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/identifier"},
+      "additionalProperties": {"$ref": "#/$defs/identifier"}
+    },
+    "read_options": {
+      "type": "object",
+      "propertyNames": {"enum": [
+        "header", "delimiter", "sep", "quote", "escape", "encoding", "multiLine",
+        "nullValue", "dateFormat", "timestampFormat", "mode", "inferSchema",
+        "enforceSchema", "ignoreLeadingWhiteSpace", "ignoreTrailingWhiteSpace",
+        "pathGlobFilter"
+      ]},
+      "additionalProperties": {"type": ["string", "boolean"]}
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["system"],
+      "properties": {
+        "system": {"$ref": "#/$defs/identifier"},
+        "storage_path": {"$ref": "#/$defs/path"},
+        "table_name": {"$ref": "#/$defs/identifier"},
+        "expected_layout": {"enum": [
+          "root_partitioned_delta", "per_partition_delta", "dated_plain_files",
+          "flat_delta", "flat_files", "table_delta"
+        ]},
+        "file_format": {"enum": ["parquet", "json", "csv", "orc"]},
+        "read_options": {"$ref": "#/$defs/read_options"},
+        "read_schema": {"type": "string"},
+        "partition_pattern": {"type": "string", "minLength": 1},
+        "partition_column": {"$ref": "#/$defs/identifier"},
+        "partition_datetime_format": {"type": "string"},
+        "watermark_column": {"anyOf": [
+          {"$ref": "#/$defs/identifier"}, {"const": ""}
+        ]},
+        "is_full_snapshot": {"type": "boolean"},
+        "layout_drift_policy": {"enum": ["fail", "warn_and_use_detected"]}
+      },
+      "oneOf": [
+        {"required": ["storage_path"], "not": {"required": ["table_name"]}},
+        {"required": ["table_name"], "not": {"anyOf": [
+          {"required": ["storage_path"]}, {"required": ["file_format"]},
+          {"required": ["read_options"]}, {"required": ["read_schema"]}
+        ]}}
+      ]
+    },
+    "target": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "table_name"],
+      "properties": {
+        "type": {"enum": ["managed", "external"]},
+        "table_name": {"$ref": "#/$defs/identifier"},
+        "schema": {"$ref": "#/$defs/identifier"},
+        "storage_root": {"enum": ["raw", "defined"]},
+        "storage_path": {"$ref": "#/$defs/path"},
+        "target_file_size_mb": {"type": "integer", "minimum": 1},
+        "max_records_per_file": {"type": "integer", "minimum": 1},
+        "validate_schema_drift": {"type": "boolean"},
+        "is_full_load": {"type": "boolean"}
+      },
+      "allOf": [{
+        "if": {"properties": {"type": {"const": "external"}}},
+        "then": {"required": ["storage_path"]},
+        "else": {"not": {"anyOf": [
+          {"required": ["storage_root"]}, {"required": ["storage_path"]}
+        ]}}
+      }]
+    },
+    "dataset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "source", "target"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "source": {"$ref": "#/$defs/source"},
+        "target": {"$ref": "#/$defs/target"}
+      }
+    },
+    "source_system": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "root"],
+          "properties": {
+            "type": {"const": "storage"},
+            "root": {"enum": ["raw", "defined"]},
+            "storage_path": {"$ref": "#/$defs/path"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "catalog", "schema"],
+          "properties": {
+            "type": {"const": "unity_catalog"},
+            "catalog": {"$ref": "#/$defs/identifier"},
+            "schema": {"$ref": "#/$defs/identifier"}
+          }
+        }
+      ]
+    },
+    "table_reference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["catalog", "schema", "table", "storage_root", "storage_path"],
+      "properties": {
+        "catalog": {"$ref": "#/$defs/identifier"},
+        "schema": {"$ref": "#/$defs/identifier"},
+        "table": {"$ref": "#/$defs/identifier"},
+        "storage_root": {"enum": ["raw", "defined"]},
+        "storage_path": {"$ref": "#/$defs/path"}
+      }
+    },
+    "application_config": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "schemas"],
+      "properties": {
+        "schema_version": {"const": 2, "type": "integer"},
+        "schemas": {
+          "$ref": "#/$defs/identifier_map",
+          "required": ["bronze", "silver", "gold", "raw", "defined"],
+          "additionalProperties": false,
+          "properties": {
+            "bronze": {"const": "raw"},
+            "silver": {"const": "defined"},
+            "gold": {"const": "defined"},
+            "raw": {"const": "raw"},
+            "defined": {"const": "defined"}
+          }
+        },
+        "volumes": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/identifier"},
+          "additionalProperties": {"$ref": "#/$defs/identifier"}
+        }
+      }
+    },
+    "environment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "environment", "catalogs", "storage_roots", "sources", "target_catalog", "control_table"],
+      "properties": {
+        "schema_version": {"const": 2, "type": "integer"},
+        "environment": {"enum": ["dev", "test", "prod"]},
+        "catalogs": {"$ref": "#/$defs/identifier_map"},
+        "storage_roots": {
+          "type": "object",
+          "required": ["raw", "defined"],
+          "additionalProperties": false,
+          "properties": {
+            "raw": {
+              "type": "string",
+              "pattern": "^abfss://adherence-adp@edlcoreraweu(dev|test|prod)0001\\.dfs\\.core\\.windows\\.net$"
+            },
+            "defined": {
+              "type": "string",
+              "pattern": "^abfss://adherence-adp@edlcorestdeu(dev|test|prod)0001\\.dfs\\.core\\.windows\\.net$"
+            }
+          }
+        },
+        "sources": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/identifier"},
+          "additionalProperties": {"$ref": "#/$defs/source_system"}
+        },
+        "target_catalog": {"$ref": "#/$defs/identifier"},
+        "control_table": {"$ref": "#/$defs/table_reference"}
+      }
+    },
+    "environment_config": {
+      "$ref": "#/$defs/environment"
+    }
+  }
+}

@@ -1,6 +1,14 @@
 parameters:
   - name: environment
     type: string
+  - name: azureDevOpsEnvironment
+    type: string
+  - name: deploymentAction
+    type: string
+    default: Validate
+    values:
+      - Validate
+      - Deploy
 
 stages:
   - stage: Validate
@@ -9,84 +17,71 @@ stages:
       - job: ValidateProduct
         displayName: Validate product
         steps:
-          - bash: |
-              set -euo pipefail
-              python3 -m venv "$(Pipeline.Workspace)/airflow-venv"
-              "$(Pipeline.Workspace)/airflow-venv/bin/python" -m pip install --index-url https://nexus3.rabobank.nl/repository/pypi-group/simple poetry
-              POETRY_VIRTUALENVS_CREATE=false "$(Pipeline.Workspace)/airflow-venv/bin/poetry" install --only dev --no-interaction --no-ansi
-              POETRY_VIRTUALENVS_CREATE=false "$(Pipeline.Workspace)/airflow-venv/bin/poetry" run pytest -q tests airflow/tests
-            displayName: Validate Python tests and Airflow DAG
-            workingDirectory: $(System.DefaultWorkingDirectory)
-
-          - task: AzureCLI@2
-            displayName: Validate Databricks bundle
+          - checkout: self
+          - task: UsePythonVersion@0
             inputs:
-              azureSubscription: $(AzureServiceConnection)
-              useGlobalConfig: true
-              scriptType: bash
-              scriptLocation: inlineScript
-              workingDirectory: $(System.DefaultWorkingDirectory)
-              inlineScript: |
-                set -euo pipefail
-                case "$(uname -m)" in
-                  x86_64) cli_arch="amd64" ;;
-                  aarch64|arm64) cli_arch="arm64" ;;
-                  *) echo "Unsupported agent architecture: $(uname -m)" >&2; exit 1 ;;
-                esac
-                cli_dir="$(Pipeline.Workspace)/databricks-cli"
-                mkdir -p "$cli_dir"
-                curl -fsSL \
-                  "https://github.com/databricks/cli/releases/download/v$(DatabricksCliVersion)/databricks_cli_$(DatabricksCliVersion)_linux_${cli_arch}.tar.gz" \
-                  | tar -xz -C "$cli_dir"
-                "$cli_dir/databricks" bundle validate --target "${{ parameters.environment }}"
-            env:
-              DATABRICKS_HOST: $(DatabricksHost)
-              BUNDLE_VAR_product_key: $(ProductKey)
-              BUNDLE_VAR_cluster_policy_id: $(DatabricksClusterPolicyId)
-              BUNDLE_VAR_spark_version: $(DatabricksSparkVersion)
-              BUNDLE_VAR_node_type_id: $(DatabricksNodeTypeId)
-              BUNDLE_VAR_min_workers: $(DatabricksMinWorkers)
-              BUNDLE_VAR_max_workers: $(DatabricksMaxWorkers)
+              versionSpec: "$(PYTHON_VERSION)"
 
-  - stage: Deploy
-    displayName: Deploy Databricks bundle
-    dependsOn: Validate
-    jobs:
-      - deployment: DatabricksBundleDeploy
-        displayName: Deploy Databricks bundle
-        environment: "databricks-$(ProductKey)-${{ parameters.environment }}"
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - checkout: self
+          - script: pip install --index-url "$(NEXUSCLOUD_INSTALL_URL)" poetry poetry-plugin-export
+            displayName: "Install poetry"
 
-                - task: AzureCLI@2
-                  displayName: Deploy Databricks bundle
-                  inputs:
-                    azureSubscription: $(AzureServiceConnection)
-                    useGlobalConfig: true
-                    scriptType: bash
-                    scriptLocation: inlineScript
-                    workingDirectory: $(System.DefaultWorkingDirectory)
-                    inlineScript: |
-                      set -euo pipefail
-                      case "$(uname -m)" in
-                        x86_64) cli_arch="amd64" ;;
-                        aarch64|arm64) cli_arch="arm64" ;;
-                        *) echo "Unsupported agent architecture: $(uname -m)" >&2; exit 1 ;;
-                      esac
-                      cli_dir="$(Pipeline.Workspace)/databricks-cli"
-                      mkdir -p "$cli_dir"
-                      curl -fsSL \
-                        "https://github.com/databricks/cli/releases/download/v$(DatabricksCliVersion)/databricks_cli_$(DatabricksCliVersion)_linux_${cli_arch}.tar.gz" \
-                        | tar -xz -C "$cli_dir"
-                      "$cli_dir/databricks" bundle deploy --target "${{ parameters.environment }}"
-                  env:
-                    DATABRICKS_HOST: $(DatabricksHost)
-                    BUNDLE_VAR_product_key: $(ProductKey)
-                    BUNDLE_VAR_cluster_policy_id: $(DatabricksClusterPolicyId)
-                    BUNDLE_VAR_spark_version: $(DatabricksSparkVersion)
-                    BUNDLE_VAR_node_type_id: $(DatabricksNodeTypeId)
-                    BUNDLE_VAR_min_workers: $(DatabricksMinWorkers)
-                    BUNDLE_VAR_max_workers: $(DatabricksMaxWorkers)
+          - script: poetry install
+            displayName: "Install dependencies"
+
+          - script: poetry run python -m compileall -q src airflow/dags
+            displayName: "Compile Python sources"
+
+          - script: poetry run poe lint:check
+            displayName: "Lint"
+
+          - script: poetry run pytest -q tests airflow/tests
+            displayName: "Tests"
+
+          - script: poetry run python build_wheel.py
+            displayName: "Build deployment wheel"
+
+          - template: databricks-bundle.yml
+            parameters:
+              environment: ${{ parameters.environment }}
+              command: validate
+              displayName: Validate Databricks bundle
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish validated deployment wheel
+            inputs:
+              targetPath: "$(System.DefaultWorkingDirectory)/dist"
+              artifact: "ProductWheel-$(ProductKey)-${{ parameters.environment }}"
+              publishLocation: pipeline
+
+  - ${{ if eq(parameters.deploymentAction, 'Deploy') }}:
+    - stage: Deploy
+      displayName: Deploy validated product
+      dependsOn: Validate
+      condition: succeeded()
+      jobs:
+        - deployment: DeployProduct
+          displayName: Deploy product
+          environment:
+            name: ${{ parameters.azureDevOpsEnvironment }}
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - checkout: self
+
+                  - task: UsePythonVersion@0
+                    inputs:
+                      versionSpec: "$(PYTHON_VERSION)"
+
+                  - task: DownloadPipelineArtifact@2
+                    displayName: Download validated deployment wheel
+                    inputs:
+                      artifact: "ProductWheel-$(ProductKey)-${{ parameters.environment }}"
+                      path: "$(System.DefaultWorkingDirectory)/dist"
+
+                  - template: databricks-bundle.yml
+                    parameters:
+                      environment: ${{ parameters.environment }}
+                      command: deploy
+                      displayName: Deploy Databricks bundle
+                      wheelBuildFlags: "--use-existing"

@@ -1,0 +1,39 @@
+parameters:
+  - name: environment
+    type: string
+    values:
+      - dev
+      - test
+      - prod
+  - name: command
+    type: string
+    values:
+      - validate
+      - deploy
+  - name: displayName
+    type: string
+  - name: wheelBuildFlags
+    type: string
+    default: ""
+
+steps:
+  - task: AzureCLI@2
+    displayName: ${{ parameters.displayName }}
+    inputs:
+      azureSubscription: $(AzureServiceConnection)
+      useGlobalConfig: true
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: $(System.DefaultWorkingDirectory)
+      inlineScript: |
+        set -euo pipefail
+        databricks bundle "${{ parameters.command }}" --target "${{ parameters.environment }}"
+    env:
+      DATABRICKS_HOST: $(DatabricksHost)
+      BUNDLE_VAR_wheel_build_flags: ${{ parameters.wheelBuildFlags }}
+      BUNDLE_VAR_product_key: $(ProductKey)
+      BUNDLE_VAR_cluster_policy_id: $(DatabricksClusterPolicyId)
+      BUNDLE_VAR_spark_version: $(DatabricksSparkVersion)
+      BUNDLE_VAR_node_type_id: $(DatabricksNodeTypeId)
+      BUNDLE_VAR_min_workers: $(DatabricksMinWorkers)
+      BUNDLE_VAR_max_workers: $(DatabricksMaxWorkers)

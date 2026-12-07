@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "pipeline": "gold_example_customer_orders",
+  "layer": "gold",
+  "operation": "transform",
+  "inputs": {
+    "orders": {"system": "product_silver", "table_name": "silver_product_orders"},
+    "users": {"system": "product_silver", "table_name": "silver_product_users"}
+  },
+  "outputs": {
+    "customer_orders": {
+      "type": "external",
+      "table_name": "gold_customer_orders",
+      "storage_path": "customer_orders"
+    }
+  }
+}

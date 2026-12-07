@@ -47,7 +47,7 @@ jobs:
         displayName: "Download poetry-plugin-export"
 
       - script: |
-          poetry export --without-hashes --with dev --format requirements.txt -o poetry-requirements.txt
+          poetry export --without-hashes --only main --format requirements.txt -o poetry-requirements.txt
         displayName: "Export requirements.txt"
 
       - script: |
@@ -61,7 +61,7 @@ jobs:
           scanType: python-default
           ciNumber: "${{parameters.CI_NUMBER}}"
           dependenciesPath: "poetry-download"
-          requirementsPath: "poetry.lock"
+          requirementsPath: "poetry-requirements.txt"
 
   - job: "Checkmarx_Scanning"
     steps:

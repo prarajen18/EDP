@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "environment": "dev",
+  "catalogs": {
+    "product": "edl_adherence_adp_dev"
+  },
+  "storage_roots": {
+    "raw": "abfss://adherence-adp@edlcoreraweudev0001.dfs.core.windows.net",
+    "defined": "abfss://adherence-adp@edlcorestdeudev0001.dfs.core.windows.net"
+  },
+  "sources": {
+    "product_bronze": {
+      "type": "unity_catalog",
+      "catalog": "product",
+      "schema": "bronze"
+    },
+    "product_silver": {
+      "type": "unity_catalog",
+      "catalog": "product",
+      "schema": "silver"
+    }
+  },
+  "target_catalog": "product",
+  "control_table": {
+    "catalog": "product",
+    "schema": "raw",
+    "table": "pipeline_load_control",
+    "storage_root": "raw",
+    "storage_path": "control/pipeline_load_control"
+  }
+}

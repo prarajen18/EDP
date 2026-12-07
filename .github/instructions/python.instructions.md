@@ -9,7 +9,7 @@ applyTo: "**/*.py"
 Follow the Python version, formatting, linting, and test configuration in
 [`pyproject.toml`](../../pyproject.toml) and the repository-wide
 [coding standards](../../CODING_STANDARDS.md). The project currently targets
-Python 3.11.
+Python 3.12, matching Databricks Runtime 18 LTS.
 
 - Prefer clear, focused functions and existing project patterns over
   unnecessary abstractions.
@@ -23,7 +23,7 @@ Python 3.11.
 - Use the repository's logging approach when persistent or structured
   diagnostics are useful. Use `print` when direct console output is appropriate.
 - Keep runtime and development dependencies minimal. Before adding or upgrading
-  a dependency, explain why it is needed and check Python 3.11 compatibility
+  a dependency, explain why it is needed and check Python 3.12 compatibility
   and security considerations.
 - Add or update deterministic tests for behavior changes, covering applicable
   success, failure, and boundary cases. Follow the shared

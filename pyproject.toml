@@ -1,24 +1,36 @@
 [project]
-name = "example-product"
+name = "example-data-product"
 version = "0.1.0"
 description = "Example data product"
 readme = "README.md"
-requires-python = ">=3.14,<3.15"
-# dependencies = ["adp-package (>=1.0.0,<2.0.0)"]
+requires-python = ">=3.12.16,<3.13"
+dependencies = []
+
+[project.scripts]
+main = "main:main"
 
 [dependency-groups]
 dev = [
     "apache-airflow (>=3.4.0,<4.0.0)",
-    "apache-airflow-providers-databricks (==7.24.0)",
+    "apache-airflow-providers-databricks (>=7.25.0, <8.0.0)",
     "apache-airflow-providers-standard (>=1.22.0,<2.0.0)",
     "pytest (>=9.0.3,<10.0.0)",
     "pytest-cov (>=7.0.0,<8.0.0)",
     "ruff (>=0.15.0,<0.16.0)",
     "poethepoet (>=0.27.0,<0.28.0)",
+    "build (>=1.2.2,<2.0.0)",
+    "setuptools (>=77.0.0,<85.0.0)",
+    "PyYAML (>=6.0.3,<7.0.0)",
 ]
 
 [tool.poetry]
-package-mode = false
+packages = [
+    { include = "shared", from = "src" },
+    { include = "pipelines", from = "src" },
+    { include = "main.py", from = "src" },
+    { include = "runtime.py", from = "src" },
+    { include = "constants.py", from = "src" },
+]
 
 [tool.poetry.requires-plugins]
 poetry-plugin-export = ">=1.10"
@@ -29,14 +41,30 @@ url = "https://nexus3.rabobank.nl/repository/pypi-group/simple"
 priority = "primary"
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["setuptools>=77.0.0,<85.0.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["main", "runtime", "constants"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["shared*", "pipelines*"]
+
+[tool.setuptools.package-data]
+"shared.configuration" = ["*.json"]
+pipelines = ["*/*/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "airflow/tests"]
+pythonpath = ["src"]
 
 [tool.poe.tasks]
 "lint:check" = "ruff check"
 "lint:format" = "ruff format"
-test = "pytest --cov-config=.coveragerc --cov-report=html:cov_html --cov"
-"test:ci" = "pytest -v --cov-config=.coveragerc --cov-report xml:coverage.xml --cov"
+test = "pytest --cov-config=.coveragerc --cov-report=html:cov_html --cov=src --cov=airflow/dags"
+"test:ci" = "pytest -v --cov-config=.coveragerc --cov-report xml:coverage.xml --cov=src --cov=airflow/dags"
 "test:airflow" = "pytest -q airflow/tests"
 
 [tool.coverage.run]
@@ -58,7 +86,7 @@ exclude = [
 ]
 line-length = 88
 indent-width = 4
-target-version = "py314"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]

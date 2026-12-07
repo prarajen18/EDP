@@ -1,8 +1,4 @@
 variables:
-  AzureServiceConnection: "replace-with-product-test-service-connection"
-  DatabricksHost: "https://replace-with-product-test-workspace.azuredatabricks.net"
-  DatabricksClusterPolicyId: "replace-with-approved-test-jobs-policy-id"
-  DatabricksSparkVersion: "replace-with-approved-test-runtime"
-  DatabricksNodeTypeId: "replace-with-approved-test-node-type"
-  DatabricksMinWorkers: "1"
-  DatabricksMaxWorkers: "2"
+  AzureDevOpsEnvironment: "replace-with-test-azure-devops-environment"
+  AzureServiceConnection: "reg-dev-eu-edladherenceadp-producer (SPN)"
+  DatabricksHost: "https://adb-7405612881736731.11.azuredatabricks.net"

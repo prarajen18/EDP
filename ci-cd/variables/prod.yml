@@ -1,8 +1,4 @@
 variables:
-  AzureServiceConnection: "replace-with-product-prod-service-connection"
+  AzureDevOpsEnvironment: "replace-with-prod-azure-devops-environment"
+  AzureServiceConnection: "reg-prd-eu-edladherenceadp-producer (SPN)"
   DatabricksHost: "https://replace-with-product-prod-workspace.azuredatabricks.net"
-  DatabricksClusterPolicyId: "replace-with-approved-prod-jobs-policy-id"
-  DatabricksSparkVersion: "replace-with-approved-prod-runtime"
-  DatabricksNodeTypeId: "replace-with-approved-prod-node-type"
-  DatabricksMinWorkers: "1"
-  DatabricksMaxWorkers: "2"

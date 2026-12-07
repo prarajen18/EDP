@@ -20,7 +20,7 @@ area-specific guidance remain authoritative when they provide more detail.
 
 The Python version, Ruff settings, and Poe task definitions in
 [`pyproject.toml`](pyproject.toml) are the source of truth. The current project
-targets Python 3.11 and uses Ruff with 88-character lines, four-space
+targets Python 3.12 (Databricks Runtime 18 LTS) and uses Ruff with 88-character lines, four-space
 indentation, and double-quoted strings.
 
 For Python changes, run:
@@ -36,7 +36,7 @@ are useful. `print` is permitted when direct console output is appropriate.
 ## Dependencies
 
 Keep runtime and development dependencies minimal. A pull request that adds or
-upgrades a dependency must explain why it is needed and confirm Python 3.11
+upgrades a dependency must explain why it is needed and confirm Python 3.12
 compatibility and security considerations.
 
 ## Testing

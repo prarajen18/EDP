@@ -5,11 +5,47 @@ bundle:
 include:
   - resources/*.yml
 
+artifacts:
+  product_wheel:
+    type: whl
+    path: .
+    build: python build_wheel.py ${var.wheel_build_flags}
+
 sync:
-  include:
+  exclude:
     - src/**
+    - tests/**
+    - airflow/**
+
+workspace:
+  root_path: /Shared/.bundle/${var.product_key}/${bundle.target}
 
 variables:
+  run_parameters:
+    description: Execution-only parameters shared by all dedicated jobs.
+    type: complex
+    default:
+      - name: window_start
+        default: ""
+      - name: window_end
+        default: ""
+      - name: batch_id
+        default: ""
+  job_cluster:
+    description: Approved ephemeral compute shared by the pipeline jobs.
+    type: complex
+    default:
+      policy_id: ${var.cluster_policy_id}
+      apply_policy_default_values: true
+      spark_version: ${var.spark_version}
+      node_type_id: ${var.node_type_id}
+      data_security_mode: USER_ISOLATION
+      autoscale:
+        min_workers: ${var.min_workers}
+        max_workers: ${var.max_workers}
+  wheel_build_flags:
+    description: CI uses --use-existing to deploy the validated wheel without rebuilding.
+    default: ""
   product_key:
     description: Stable product identifier used in deployed resource names.
   cluster_policy_id:
@@ -26,13 +62,7 @@ variables:
 targets:
   dev:
     mode: production
-    workspace:
-      root_path: /Shared/.bundle/${var.product_key}/dev
   test:
     mode: production
-    workspace:
-      root_path: /Shared/.bundle/${var.product_key}/test
   prod:
     mode: production
-    workspace:
-      root_path: /Shared/.bundle/${var.product_key}/prod

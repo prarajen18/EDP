@@ -17,6 +17,12 @@ Instructions are applied in the following order:
 - Never fabricate results.
 - Follow the repository's [coding standards](../CODING_STANDARDS.md) and [contributor validation guidance](../CONTRIBUTING.md).
 
+## Architecture Context
+
+- Read [ADP_Architecture.md](../docs/ADP_Architecture.md) before changing product
+  structure, configuration ownership, or pipeline orchestration.
+- Treat its TBD sections as unresolved decisions, not implementation requirements.
+
 ## Security
 
 - Never expose secrets.

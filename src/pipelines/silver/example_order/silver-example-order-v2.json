@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "pipeline": "silver_example_order",
+  "layer": "silver",
+  "operation": "transform",
+  "inputs": {
+    "orders": {"system": "product_bronze", "table_name": "product_orders"}
+  },
+  "outputs": {
+    "orders": {
+      "type": "external",
+      "table_name": "silver_product_orders",
+      "storage_path": "orders"
+    }
+  }
+}

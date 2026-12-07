@@ -1,13 +1,23 @@
 trigger: none
 
+parameters:
+  - name: deploymentAction
+    displayName: Deployment action
+    type: string
+    default: Validate
+    values:
+      - Validate
+      - Deploy
 pool:
   name: Shared-EU-Container-Linux-Python-S-Prod
 
 variables:
-  - template: variables/product.yml
+  - template: variables/global.yml
   - template: variables/dev.yml
 
 stages:
   - template: templates/deploy-databricks-product.yml
     parameters:
       environment: dev
+      azureDevOpsEnvironment: ${{ variables.AzureDevOpsEnvironment }}
+      deploymentAction: ${{ parameters.deploymentAction }}

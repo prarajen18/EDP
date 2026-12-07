@@ -2,12 +2,7 @@ pool:
   name: Shared-EU-Container-Linux-Python-S-Prod
 
 variables:
-  - name: PYTHON_VERSION
-    value: "3.14"
-  - name: CI_NUMBER
-    value: "CI8022528"
-  - name: NEXUSCLOUD_INSTALL_URL
-    value: "https://nexus3.rabobank.nl/repository/pypi-group/simple"
+  - template: variables/global.yml
 
 trigger: none
 

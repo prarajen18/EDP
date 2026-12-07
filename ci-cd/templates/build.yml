@@ -8,6 +8,7 @@ jobs:
   - job: "BuildTestLint"
     displayName: Build, test and lint
     steps:
+      - checkout: self
       - task: UsePythonVersion@0
         inputs:
           versionSpec: "${{ parameters.PYTHON_VERSION }}"
@@ -26,6 +27,9 @@ jobs:
 
       - script: poetry run pytest -q tests airflow/tests --cov=src --cov=airflow/dags --cov-report=xml:coverage.xml
         displayName: "Tests"
+
+      - script: poetry run python build_wheel.py
+        displayName: "Build deployment wheel"
 
       - task: PublishCodeCoverageResults@2
         inputs:
