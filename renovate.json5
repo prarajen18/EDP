@@ -1,0 +1,10 @@
+// If you would like to change your configuration, you could edit this file and add your own configuration.
+// See more here: https://hub.rabobank.nl/rop-portal/docs/cerebro/
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": [
+        "local>Cerebro/cerebro-renovate-config//renovate-base-config.json5"
+    ],
+    "packageRules": [
+    ]
+}
