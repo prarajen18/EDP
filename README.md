@@ -315,7 +315,7 @@ policies, runtime, node types, and other deployment placeholders described in
 variable files. Do not put credentials or credential-bearing URLs into this
 configuration.
 
-Install Databricks CLI `1.18.0`, authenticate to the target workspace, and export the same bundle variables supplied by the pipeline. Then validate a target from the repository root:
+Install Databricks CLI `1.28.0`, authenticate to the target workspace, and export the same bundle variables supplied by the pipeline. Then validate a target from the repository root:
 
 ```bash
 databricks bundle validate --target dev
@@ -843,6 +843,11 @@ Create one Azure DevOps pipeline for each environment entrypoint:
 
 The pipeline uses the Databricks CLI already on the build agent's `PATH`.
 The installed version must satisfy the requirement in [databricks.yml](databricks.yml).
+Ensure both validation and deployment agents have that version. CLI 1.28.0 uses
+the direct deployment engine; existing Terraform-engine bundle state is
+automatically migrated on deployment. Review the
+[migration guidance](https://docs.databricks.com/aws/en/dev-tools/bundles/direct)
+before deploying an existing bundle.
 
 Set `AzureServiceConnection`, `DatabricksHost`, and `AzureDevOpsEnvironment` in
 each environment's file under [ci-cd/variables](ci-cd/variables/). No Terraform
